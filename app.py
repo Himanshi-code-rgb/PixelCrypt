@@ -7,6 +7,8 @@ import hashlib
 import base64
 import io
 import random
+import secrets
+import string
 import urllib.request
 import json
 
@@ -151,6 +153,17 @@ def generate_meme_base():
     return img
 
 
+# --- PASSWORD GENERATION ---
+
+PASSWORD_CHARS = string.ascii_uppercase + string.digits
+PASSWORD_LENGTH = 6
+
+
+def generate_password() -> str:
+    """Generate a random 6-character uppercase alphanumeric password."""
+    return "".join(secrets.choice(PASSWORD_CHARS) for _ in range(PASSWORD_LENGTH))
+
+
 # --- CRYPTOGRAPHY HELPER FUNCTIONS ---
 
 def derive_key(password: str) -> bytes:
@@ -203,7 +216,7 @@ def api_encode():
     tags:
       - Steganography API
     summary: Encrypts text using AES and hides it inside a PNG image.
-    description: Accepts a secret message, password, and optional category. Encrypts message using AES, fetches a random meme image from the internet based on the category, hides the ciphertext in the LSB of pixels, and returns the binary PNG image file.
+    description: Accepts a secret message and optional category. Generates a random 6-character uppercase alphanumeric password, encrypts the message with AES, fetches a random meme image from the internet based on the category, hides the ciphertext in the LSB of pixels, and returns the binary PNG image file. The generated password is returned in the X-Generated-Password response header.
     consumes:
       - application/x-www-form-urlencoded
       - multipart/form-data
@@ -213,11 +226,6 @@ def api_encode():
         type: string
         required: true
         description: The secret plaintext message to encrypt and hide.
-      - name: password
-        in: formData
-        type: string
-        required: true
-        description: The encryption password.
       - name: category
         in: formData
         type: string
@@ -226,25 +234,26 @@ def api_encode():
         description: The category of cover meme/image to fetch from the internet.
     responses:
       200:
-        description: The generated PNG image with the hidden message.
+        description: The generated PNG image with the hidden message. Response includes X-Generated-Password header.
         schema:
           type: file
+        headers:
+          X-Generated-Password:
+            type: string
+            description: Auto-generated 6-character uppercase alphanumeric decryption code.
       400:
         description: Missing required parameters.
       500:
         description: Internal encoding error.
     """
     message = request.form.get('message', '')
-    password = request.form.get('password', '')
-    category = request.form.get('category', 'random') # Evolved: Accept category parameter
-    
+    category = request.form.get('category', 'random')
+
     if not message:
         return jsonify({"error": "Message parameter is required"}), 400
-    if not password:
-        return jsonify({"error": "Password parameter is required"}), 400
 
     try:
-        # Encrypt the message
+        password = generate_password()
         ciphertext = encrypt_message(message, password)
         
         # Evolved: Fetch a real image dynamically from the Reddit Meme-API based on category!
@@ -258,13 +267,14 @@ def api_encode():
         encoded_image.save(img_io, 'PNG')
         img_io.seek(0)
 
-        # Return file response directly
-        return send_file(
+        response = send_file(
             img_io,
             mimetype='image/png',
             as_attachment=True,
             download_name='encoded_image.png'
         )
+        response.headers['X-Generated-Password'] = password
+        return response
     except Exception as e:
         return jsonify({"error": f"Encoding failed: {str(e)}"}), 500
 
@@ -306,9 +316,9 @@ def api_decode():
       500:
         description: Internal decoding error.
     """
-    password = request.form.get('password', '')
+    password = request.form.get('password', '').strip().upper()
     if not password:
-        return jsonify({"error": "Password parameter is required"}), 400
+        return jsonify({"error": "Decryption code is required"}), 400
         
     if 'file' not in request.files:
         return jsonify({"error": "No file uploaded"}), 400

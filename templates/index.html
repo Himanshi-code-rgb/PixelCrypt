@@ -98,7 +98,7 @@
                     <div class="bg-slate-800/80 border border-slate-850 px-4 py-3 rounded-2xl rounded-tl-none shadow-md">
                         <p class="text-xs font-semibold text-indigo-400 mb-1">Agent 007</p>
                         <p class="text-sm text-slate-200 leading-relaxed">
-                            Welcome to the covert channel. I've sent you a couple of encrypted meme messages. Use our password to decode them!
+                            Welcome to the covert channel. I've sent you encrypted meme messages. Save the 6-character code shown when you send— you'll need it to decode!
                         </p>
                     </div>
                     <span class="text-[9px] text-slate-500 mt-1 ml-2">21:30</span>
@@ -144,18 +144,6 @@
                         </select>
                     </div>
 
-                    <!-- Password input -->
-                    <div class="w-full md:w-44">
-                        <input 
-                            type="password" 
-                            id="password-input" 
-                            required 
-                            autocomplete="new-password"
-                            placeholder="AES Password..." 
-                            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-slate-500 transition text-slate-100"
-                        >
-                    </div>
-
                     <!-- Submit / Send button -->
                     <button 
                         type="submit" 
@@ -170,6 +158,38 @@
             </div>
             
         </section>
+    </div>
+
+    <!-- SAVE PASSWORD MODAL (shown after encode) -->
+    <div id="save-password-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-slate-900 border border-amber-500/30 w-full max-w-md p-6 rounded-2xl shadow-2xl m-4 transform scale-95 transition-transform duration-300">
+            <div class="flex items-center gap-2 pb-3 border-b border-slate-800">
+                <span class="text-2xl">🔑</span>
+                <h3 class="text-lg font-bold text-amber-400">Save Your Decryption Code</h3>
+            </div>
+            <p class="text-sm text-slate-400 mt-4 leading-relaxed">
+                This 6-character code was generated for your meme. <strong class="text-slate-200">Copy and store it now</strong>—it is not saved on the server and cannot be recovered later.
+            </p>
+            <div class="mt-4 flex items-center gap-2 bg-slate-950 border border-slate-700 rounded-xl p-4">
+                <code id="generated-password-display" class="flex-1 text-2xl font-bold tracking-[0.35em] text-amber-300 text-center font-mono select-all">------</code>
+                <button 
+                    type="button" 
+                    id="copy-password-btn"
+                    class="shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-600 transition"
+                    title="Copy to clipboard"
+                >
+                    Copy
+                </button>
+            </div>
+            <p id="copy-password-feedback" class="text-xs text-green-400 mt-2 h-4 text-center hidden">Copied to clipboard!</p>
+            <button 
+                type="button" 
+                id="save-password-dismiss-btn"
+                class="w-full mt-5 bg-amber-600 hover:bg-amber-500 text-white font-semibold py-3 rounded-xl transition duration-200"
+            >
+                I've saved it — continue
+            </button>
+        </div>
     </div>
 
     <!-- DECRYPT / DECODE POP-UP MODAL (HIDDEN BY DEFAULT) -->
@@ -197,15 +217,18 @@
                 <form id="modal-decrypt-form" class="space-y-4">
                     <div>
                         <label for="modal-password" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                            Decryption Password
+                            6-Character Decryption Code
                         </label>
                         <input 
-                            type="password" 
+                            type="text" 
                             id="modal-password" 
                             required 
-                            autocomplete="new-password"
-                            placeholder="Enter password to decrypt..." 
-                            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-slate-500 transition text-slate-100"
+                            maxlength="6"
+                            autocomplete="off"
+                            autocapitalize="characters"
+                            spellcheck="false"
+                            placeholder="e.g. A3K9Z2" 
+                            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm font-mono tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-slate-500 transition text-slate-100"
                         >
                     </div>
 
@@ -240,8 +263,14 @@
         const chatMessages = document.getElementById('chat-messages');
         const inputForm = document.getElementById('chat-input-form');
         const messageInput = document.getElementById('message-input');
-        const passwordInput = document.getElementById('password-input');
         const categorySelect = document.getElementById('category-select');
+
+        // Save-password modal references
+        const savePasswordModal = document.getElementById('save-password-modal');
+        const generatedPasswordDisplay = document.getElementById('generated-password-display');
+        const copyPasswordBtn = document.getElementById('copy-password-btn');
+        const copyPasswordFeedback = document.getElementById('copy-password-feedback');
+        const savePasswordDismissBtn = document.getElementById('save-password-dismiss-btn');
         
         // Modal references
         const decodeModal = document.getElementById('decode-modal');
@@ -269,14 +298,10 @@
             e.preventDefault();
 
             const textMessage = messageInput.value.trim();
-            const password = passwordInput.value.trim();
 
-            if (!textMessage || !password) return;
+            if (!textMessage) return;
 
-            // Clear inputs immediately. The plaintext message is held ONLY in transient memory
-            // and is NEVER appended to the chat DOM or message logs for maximum covertness.
             messageInput.value = '';
-            passwordInput.value = '';
 
             // Generate temporary bubble showing encoding state
             const loadingBubbleId = appendBubble('outgoing-loading', 'Encrypting and rendering covert meme...');
@@ -285,7 +310,6 @@
             // Prepare API FormData parameters
             const formData = new FormData();
             formData.append('message', textMessage);
-            formData.append('password', password);
             formData.append('category', categorySelect.value);
 
             try {
@@ -299,19 +323,18 @@
                     throw new Error('API server returned error ' + response.status);
                 }
 
-                // 2. DYNAMIC MEME RENDERING IN FRONTEND
-                // Convert binary response stream directly into a Blob object
-                const imgBlob = await response.blob();
-                
-                // Generate a local virtual URL referencing this blob in browser memory
-                const objectUrl = URL.createObjectURL(imgBlob);
+                const generatedPassword = response.headers.get('X-Generated-Password');
+                if (!generatedPassword) {
+                    throw new Error('Server did not return a decryption code.');
+                }
 
-                // Cache the blob so we can decode it on click
+                const imgBlob = await response.blob();
+                const objectUrl = URL.createObjectURL(imgBlob);
                 blobCache.set(objectUrl, imgBlob);
 
-                // Remove loading bubble and append actual meme bubble
                 document.getElementById(loadingBubbleId).remove();
                 appendBubble('outgoing-meme', objectUrl);
+                openSavePasswordModal(generatedPassword);
                 
             } catch (error) {
                 console.error(error);
@@ -321,6 +344,39 @@
 
             scrollToBottom();
         });
+
+        function openSavePasswordModal(password) {
+            generatedPasswordDisplay.textContent = password;
+            copyPasswordFeedback.classList.add('hidden');
+            savePasswordModal.classList.remove('hidden');
+            setTimeout(() => {
+                savePasswordModal.classList.remove('opacity-0');
+                savePasswordModal.querySelector('div').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeSavePasswordModal() {
+            savePasswordModal.classList.add('opacity-0');
+            savePasswordModal.querySelector('div').classList.add('scale-95');
+            setTimeout(() => {
+                savePasswordModal.classList.add('hidden');
+            }, 300);
+        }
+
+        copyPasswordBtn.addEventListener('click', async function() {
+            const code = generatedPasswordDisplay.textContent;
+            try {
+                await navigator.clipboard.writeText(code);
+                copyPasswordFeedback.classList.remove('hidden');
+            } catch {
+                copyPasswordFeedback.textContent = 'Select the code and copy manually.';
+                copyPasswordFeedback.classList.remove('hidden');
+                copyPasswordFeedback.classList.remove('text-green-400');
+                copyPasswordFeedback.classList.add('text-amber-400');
+            }
+        });
+
+        savePasswordDismissBtn.addEventListener('click', closeSavePasswordModal);
 
         // 3. INTERACTIVE DECODE MODAL POP-UP
         function openDecodeModal(blobUrl) {
@@ -352,6 +408,10 @@
             }, 300);
         }
 
+        modalPassword.addEventListener('input', function() {
+            this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        });
+
         modalCloseBtn.addEventListener('click', closeModal);
         decodeModal.addEventListener('click', function(e) {
             if (e.target === decodeModal) closeModal();
@@ -361,7 +421,7 @@
         modalDecryptForm.addEventListener('submit', async function(e) {
             e.preventDefault();
 
-            const password = modalPassword.value.trim();
+            const password = modalPassword.value.trim().toUpperCase();
             if (!password || !activeBlobUrl) return;
 
             // Get binary blob from our cache using the URL identifier
