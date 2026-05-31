@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelCrypt // Access Portal</title>
+    <!-- Google Fonts & Tailwind CSS CDN -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            navy: '#050814',
+                            dark: '#0a0f1d',
+                            panel: 'rgba(8, 12, 24, 0.75)',
+                            cyan: '#00f0ff',
+                            purple: '#9d4edd',
+                            green: '#00e676',
+                            pink: '#ff007f',
+                            border: 'rgba(0, 240, 255, 0.15)',
+                            card: 'rgba(12, 19, 38, 0.5)'
+                        }
+                    },
+                    fontFamily: {
+                        mono: ['JetBrains Mono', 'monospace'],
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #03060f;
+            background-image: linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0, 240, 255, 0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            background-position: center;
+            position: relative;
+        }
+
+        /* Cyber Glassmorphism panel */
+        .cyber-glass {
+            background: rgba(8, 14, 28, 0.75);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(0, 240, 255, 0.12);
+            box-shadow: 0 10px 40px 0 rgba(0, 0, 0, 0.6), inset 0 0 15px rgba(0, 240, 255, 0.03);
+        }
+        .cyber-input {
+            background: rgba(5, 8, 18, 0.85);
+            border: 1px solid rgba(157, 78, 221, 0.25);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .cyber-input:focus {
+            border-color: rgba(0, 240, 255, 0.7);
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+        }
+
+        /* Button styles */
+        .btn-cyber-primary {
+            background: linear-gradient(135deg, #9d4edd 0%, #00f0ff 100%);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-cyber-primary::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+            transition: all 0.5s ease;
+        }
+        .btn-cyber-primary:hover::before {
+            left: 100%;
+        }
+        .btn-cyber-primary:hover {
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.45), 0 0 5px rgba(157, 78, 221, 0.25);
+            transform: scale(1.02);
+        }
+        .btn-cyber-primary:active {
+            transform: scale(0.98);
+        }
+        
+        .neon-text-cyan {
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+        }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex items-center justify-center p-4 overflow-hidden relative">
+
+    <!-- FLOATING CANVAS PARTICLE BACKGROUND -->
+    <canvas id="bg-canvas" class="fixed inset-0 pointer-events-none z-0 opacity-40"></canvas>
+
+    <!-- LOGIN CONTAINER -->
+    <div class="w-full max-w-[380px] cyber-glass p-6 rounded-2xl shadow-2xl z-10 relative overflow-hidden">
+        <!-- Background glows -->
+        <div class="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-cyber-cyan/5 blur-3xl"></div>
+        <div class="absolute -bottom-24 -right-24 w-48 h-48 rounded-full bg-cyber-purple/5 blur-3xl"></div>
+        
+        <!-- Header -->
+        <div class="flex items-center gap-2 pb-3.5 border-b border-slate-900/60">
+            <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-cyber-purple to-cyber-cyan p-[1px]">
+                <div class="w-full h-full bg-[#050914] rounded-lg flex items-center justify-center text-cyber-cyan font-mono font-bold text-xs tracking-wider">
+                    PC
+                </div>
+            </div>
+            <h3 class="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-350">Access Portal</h3>
+        </div>
+        
+        <div class="py-4 space-y-4">
+            <h2 class="text-center text-sm font-bold text-slate-100 font-mono tracking-widest uppercase">LOG IN TO SECURE CHAT</h2>
+            
+            {% if error %}
+            <!-- Error Banner -->
+            <div class="bg-cyber-pink/10 border border-cyber-pink/35 text-cyber-pink text-[9px] font-mono p-3 rounded-xl tracking-wider uppercase text-center animate-fade-in">
+                ⚠️ {{ error }}
+            </div>
+            {% endif %}
+
+            <form method="POST" action="/login" class="space-y-4.5">
+                <!-- Username/Email Field -->
+                <div>
+                    <label for="username" class="block text-[8px] font-mono font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                        Username or Email
+                    </label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        name="username"
+                        required 
+                        autocomplete="username"
+                        placeholder="ENTER USERNAME OR EMAIL..." 
+                        class="w-full cyber-input rounded-xl px-4 py-2.5 text-[10px] font-mono tracking-wider focus:outline-none text-slate-200 placeholder-slate-650"
+                    >
+                </div>
+
+                <!-- Password Field -->
+                <div>
+                    <label for="password" class="block text-[8px] font-mono font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                        Password
+                    </label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password"
+                        required 
+                        autocomplete="current-password"
+                        placeholder="ENTER PASSWORD..." 
+                        class="w-full cyber-input rounded-xl px-4 py-2.5 text-[10px] font-mono tracking-wider focus:outline-none text-slate-200 placeholder-slate-650"
+                    >
+                </div>
+
+                <!-- Submit Button -->
+                <button 
+                    type="submit" 
+                    class="w-full btn-cyber-primary text-white text-[10px] font-mono font-bold uppercase tracking-widest py-2.5 rounded-xl transition duration-150 active:scale-95 shadow-md mt-2"
+                >
+                    Authorize Access
+                </button>
+            </form>
+        </div>
+
+        <!-- Footer redirect -->
+        <div class="pt-3 border-t border-slate-900/60 text-center">
+            <p class="text-[9px] font-mono text-slate-500 uppercase tracking-wider">
+                Need an identity? 
+                <a href="/register" class="text-cyber-cyan hover:underline hover:text-cyber-cyan/85 transition ml-1 font-bold">Register here</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- BACKGROUND CANVAS PARTICLES SYSTEM -->
+    <script>
+        (function() {
+            const canvas = document.getElementById('bg-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            const particleCount = 20;
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.vx = (Math.random() - 0.5) * 0.45;
+                    this.vy = (Math.random() - 0.5) * 0.45;
+                    this.size = Math.random() * 2 + 1;
+                    this.color = Math.random() > 0.5 ? '#00f0ff' : '#9d4edd';
+                }
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                    if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+                }
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                }
+            }
+
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+
+            function animateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Connection Lines
+                for (let i = 0; i < particles.length; i++) {
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const dist = Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y);
+                        if (dist < 150) {
+                            ctx.beginPath();
+                            ctx.moveTo(particles[i].x, particles[i].y);
+                            ctx.lineTo(particles[j].x, particles[j].y);
+                            ctx.strokeStyle = `rgba(0, 240, 255, ${0.1 * (1 - dist / 150)})`;
+                            ctx.lineWidth = 0.5;
+                            ctx.stroke();
+                        }
+                    }
+                }
+                
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+                
+                requestAnimationFrame(animateParticles);
+            }
+            animateParticles();
+        })();
+    </script>
+</body>
+</html>

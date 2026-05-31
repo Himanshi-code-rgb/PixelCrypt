@@ -1,8 +1,8 @@
-# PixelCrypt: Covert Chat Messenger Simulator
+# PixelCrypt: Covert-Media Steganographic Chat Simulator
 
-PixelCrypt is a **covert communication web chat simulator** designed for secure, anonymous text transmissions in restricted networks. It uses a **double-layer security model** combining **AES-128 encryption** (via Python's `cryptography` library) and **Least Significant Bit (LSB) steganography** (via Pillow and `stegano`).
+PixelCrypt is a **covert-media communication platform** designed for secure, anonymous text transmissions in restricted networks. It uses a **double-layer security model** combining **AES-128 encryption** (via Python's `cryptography` library) and **Least Significant Bit (LSB) steganography** (via Pillow and `stegano`).
 
-Instead of sending suspicious-looking raw ciphertext or solid colors, PixelCrypt hides secret messages inside **real-world internet memes** fetched dynamically from Reddit. To a passive network eavesdropper, the traffic is indistinguishable from standard social media sharing, achieving **high plausible deniability**.
+Instead of sending suspicious-looking raw ciphertext or blank blocks, PixelCrypt hides secret messages inside **ordinary digital content** (e.g., photos, wallpapers, diagrams, and vector illustrations) chosen from a local categorized dataset. To a passive network eavesdropper, the traffic is indistinguishable from standard digital media sharing, achieving **high plausible deniability** and a realistic camouflage profile.
 
 ---
 
@@ -10,8 +10,9 @@ Instead of sending suspicious-looking raw ciphertext or solid colors, PixelCrypt
 
 *   **RESTful API Architecture**: Decoupled backend exposing clean endpoints `/api/encode` and `/api/decode`.
 *   **Double-Layer Security**: Plaintext is first encrypted using AES (Fernet module) before being embedded into pixel matrices.
-*   **Dynamic Meme Steganography**: Fetches memes and images dynamically across multiple categories (Funny, Dank, Cats, Gaming, Anime) from a public Reddit API in-memory.
-*   **WhatsApp-Style Chat UI**: Interactive dark chat client simulating a secure communication channel between Agent 007 and HQ.
+*   **Offline-First Covert Media**: Operates 100% offline. Utilizes a local categorized carrier dataset across 9 distinct categories, automatically initializing beautiful high-quality vector/gradient templates on startup if directories are empty.
+*   **Supported Content Categories**: Funny, Gaming, Anime, Cats, Travel, Nature, Food, Lifestyle, Business, and Random.
+*   **WhatsApp-Style Chat UI**: Interactive dark chat client simulating a secure communication channel between Agent 007 and command channels.
 *   **Zero Leakage DOM Security**: Plaintext inputs are cleared instantly and held only in transient JavaScript execution memory, preventing leaks in the browser's DOM tree.
 *   **Interactive Documentation**: Integrated Swagger UI (`/apidocs/`) generated automatically from Python docstrings.
 *   **Stateless Backend**: Processing is performed entirely in-memory using `BytesIO` buffers, avoiding temporary disk writes for scalability.
@@ -27,7 +28,16 @@ Instead of sending suspicious-looking raw ciphertext or solid colors, PixelCrypt
 ├── .gitignore              # Configured Git ignore file for Python/Flask files
 ├── README.md               # Documentation and execution instructions
 ├── static/
-│   └── .gitkeep            # Static directory placeholder
+│   └── carriers/           # Local categorized cover image dataset (created at startup)
+│       ├── funny/
+│       ├── gaming/
+│       ├── anime/
+│       ├── cats/
+│       ├── travel/
+│       ├── nature/
+│       ├── food/
+│       ├── lifestyle/
+│       └── business/
 └── templates/
     └── index.html          # Covert chat simulator UI and JavaScript AJAX handlers
 ```
@@ -42,7 +52,7 @@ Instead of sending suspicious-looking raw ciphertext or solid colors, PixelCrypt
 *   **Authentication**: Authenticated using HMAC-SHA256 signatures to detect transmission tampering.
 
 ### 2. Steganography (LSB)
-*   **Color Conversion**: Fetched images (JPEGs/PNGs) are loaded and converted into a standard 300x300 pixel RGB matrix to strip out transparency and palette compression.
+*   **Color Conversion**: Cover images are loaded and converted into a standard pixel RGB matrix to strip out transparency and palette compression.
 *   **LSB Modification**: Swaps the least significant bit (lowest-order bit) of the color channels (Red, Green, and Blue) of pixels with the binary bits of the ciphertext. Color shifts ($1/256$th) are imperceptible to human observers.
 *   **File Format**: Saved strictly as a lossless PNG since lossy formats (like JPEG) alter pixel values and corrupt the hidden bits.
 
@@ -51,15 +61,14 @@ Instead of sending suspicious-looking raw ciphertext or solid colors, PixelCrypt
 ## API Documentation
 
 ### 1. `POST /api/encode`
-Encrypts a message using AES and embeds the ciphertext inside a dynamically fetched meme image.
+Encrypts a message using AES and embeds the ciphertext inside a dynamically selected cover image.
 *   **Parameters (`formData`)**:
     *   `message` (string, required): The secret text.
-    *   `password` (string, required): The password key.
-    *   `category` (string, optional): Meme category (`random`, `funny`, `dank`, `cats`, `gaming`, `anime`).
+    *   `category` (string, optional): Carrier media category (`random`, `funny`, `gaming`, `anime`, `cats`, `travel`, `nature`, `food`, `lifestyle`, `business`).
 *   **Response**: Binary PNG file stream (`image/png`).
 
 ### 2. `POST /api/decode`
-Extracts a hidden ciphertext from a PNG image and decrypts it.
+Extracts a hidden ciphertext from a PNG carrier image and decrypts it.
 *   **Parameters (`multipart/form-data`)**:
     *   `file` (file, required): The encoded PNG file.
     *   `password` (string, required): The decryption password key.
